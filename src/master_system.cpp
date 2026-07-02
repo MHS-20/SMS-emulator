@@ -8,8 +8,7 @@ static const int SCREEN_SCALE = 1;
 
 MasterSystem::MasterSystem() = default;
 MasterSystem::~MasterSystem() {
-    if (texture_) SDL_DestroyTexture(texture_);
-    if (renderer_) SDL_DestroyRenderer(renderer_);
+    if (gl_context_) SDL_GL_DeleteContext(gl_context_);
     if (window_) SDL_DestroyWindow(window_);
 }
 
@@ -17,37 +16,44 @@ bool MasterSystem::create_window() {
     width_ = WINDOW_WIDTH * SCREEN_SCALE;
     height_ = WINDOW_HEIGHT * SCREEN_SCALE;
 
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER) < 0) {
+    if (SDL_Init(SDL_INIT_EVERYTHING) < 0) {
         fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
         return false;
     }
 
     window_ = SDL_CreateWindow("Sega Master System",
-                               SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                               width_, height_, SDL_WINDOW_SHOWN);
+                               SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
+                               width_, height_, SDL_WINDOW_OPENGL);
     if (!window_) {
         fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
         return false;
     }
 
-    renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED);
-    if (!renderer_) {
-        fprintf(stderr, "SDL_CreateRenderer failed: %s\n", SDL_GetError());
+    gl_context_ = SDL_GL_CreateContext(window_);
+    if (!gl_context_) {
+        fprintf(stderr, "SDL_GL_CreateContext failed: %s\n", SDL_GetError());
         SDL_DestroyWindow(window_);
         window_ = nullptr;
         return false;
     }
 
-    texture_ = SDL_CreateTexture(renderer_,
-                                  SDL_PIXELFORMAT_RGB24,
-                                  SDL_TEXTUREACCESS_STREAMING,
-                                  WINDOW_WIDTH, WINDOW_HEIGHT);
-    if (!texture_) {
-        fprintf(stderr, "SDL_CreateTexture failed: %s\n", SDL_GetError());
-        return false;
-    }
-
+    init_gl();
     return true;
+}
+
+void MasterSystem::init_gl() {
+    glViewport(0, 0, width_, height_);
+    glMatrixMode(GL_MODELVIEW);
+    glLoadIdentity();
+    glOrtho(0, width_, height_, 0, -1.0, 1.0);
+    glClearColor(0, 0, 0, 1.0);
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    glShadeModel(GL_FLAT);
+    glEnable(GL_TEXTURE_2D);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_DITHER);
+    glDisable(GL_BLEND);
 }
 
 void MasterSystem::start_rom(const char* path) {
@@ -88,6 +94,9 @@ void MasterSystem::game_loop(int fps) {
             unsigned int now = SDL_GetTicks();
             if ((fps_time + 1000) < now) {
                 fps_time = now;
+                char buf[255];
+                snprintf(buf, sizeof(buf), "FPS %d", frame_count);
+                SDL_SetWindowTitle(window_, buf);
                 frame_count = 0;
                 emulator_.dump_clock_info();
             }
@@ -103,30 +112,32 @@ void MasterSystem::game_loop(int fps) {
 }
 
 void MasterSystem::render() {
-    if (!TMS9918A::frame_toggle || TMS9918A::screen_disabled) return;
+    if (TMS9918A::frame_toggle && !TMS9918A::screen_disabled) {
+        int w = SCREEN_SCALE * emulator_.graphics().width();
+        int h = SCREEN_SCALE * emulator_.graphics().height();
 
-    int w = SCREEN_SCALE * emulator_.graphics().width();
-    int h = SCREEN_SCALE * emulator_.graphics().height();
+        if (w != width_ || h != height_) {
+            width_ = w; height_ = h;
+            SDL_SetWindowSize(window_, width_, height_);
+        }
 
-    if (w != width_ || h != height_) {
-        width_ = w; height_ = h;
-        SDL_SetWindowSize(window_, width_, height_);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glLoadIdentity();
+        glRasterPos2i(-1, 1);
+        glPixelZoom(1, -1);
+
+        if (h == SCREEN_SCALE * TMS9918A::NUM_RES_VERTICAL)
+            glDrawPixels(width_, height_, GL_RGB, GL_UNSIGNED_BYTE,
+                         emulator_.graphics().screen_standard);
+        else if (h == SCREEN_SCALE * TMS9918A::NUM_RES_VERT_MED)
+            glDrawPixels(width_, height_, GL_RGB, GL_UNSIGNED_BYTE,
+                         emulator_.graphics().screen_med);
+        else if (h == SCREEN_SCALE * TMS9918A::NUM_RES_VERT_HIGH)
+            glDrawPixels(width_, height_, GL_RGB, GL_UNSIGNED_BYTE,
+                         emulator_.graphics().screen_high);
+
+        SDL_GL_SwapWindow(window_);
     }
-
-    const Byte* screen = nullptr;
-    int pitch = static_cast<int>(emulator_.graphics().width()) * 3;
-
-    if (h == SCREEN_SCALE * TMS9918A::NUM_RES_VERTICAL)
-        screen = emulator_.graphics().screen_standard[0][0];
-    else if (h == SCREEN_SCALE * TMS9918A::NUM_RES_VERT_MED)
-        screen = emulator_.graphics().screen_med[0][0];
-    else
-        screen = emulator_.graphics().screen_high[0][0];
-
-    SDL_UpdateTexture(texture_, nullptr, screen, pitch);
-    SDL_RenderClear(renderer_);
-    SDL_RenderCopy(renderer_, texture_, nullptr, nullptr);
-    SDL_RenderPresent(renderer_);
 }
 
 void MasterSystem::handle_input(const SDL_Event& event) {
