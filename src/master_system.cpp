@@ -16,15 +16,32 @@ bool MasterSystem::create_window() {
     width_ = WINDOW_WIDTH * SCREEN_SCALE;
     height_ = WINDOW_HEIGHT * SCREEN_SCALE;
 
-    if (SDL_Init(SDL_INIT_EVERYTHING) < 0) return false;
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_TIMER) < 0) {
+        fprintf(stderr, "SDL_Init failed: %s\n", SDL_GetError());
+        return false;
+    }
+
+    SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
+    SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
 
     window_ = SDL_CreateWindow("Sega Master System",
                                SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                               width_, height_, SDL_WINDOW_OPENGL);
-    if (!window_) return false;
+                               width_, height_, SDL_WINDOW_OPENGL | SDL_WINDOW_SHOWN);
+    if (!window_) {
+        fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
+        return false;
+    }
 
     gl_context_ = SDL_GL_CreateContext(window_);
-    if (!gl_context_) return false;
+    if (!gl_context_) {
+        fprintf(stderr, "SDL_GL_CreateContext failed: %s\n", SDL_GetError());
+        SDL_DestroyWindow(window_);
+        window_ = nullptr;
+        return false;
+    }
+
+    SDL_GL_SetSwapInterval(1);
 
     init_gl();
     return true;
