@@ -8,6 +8,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED)
 find_package(OpenGL REQUIRED)
 
+# SDL2 provides SDL2::SDL2 target; find_package handles includes automatically
+
 add_executable(smsemu
     src/main.cpp
     src/types.hpp
@@ -42,5 +44,14 @@ target_link_libraries(smsemu PRIVATE
     SDL2::SDL2
     OpenGL::GL
 )
+
+# Needed for SDL2 headers on some systems
+if(SDL2_FOUND AND NOT TARGET SDL2::SDL2)
+    add_library(SDL2::SDL2 INTERFACE IMPORTED)
+    set_target_properties(SDL2::SDL2 PROPERTIES
+        INTERFACE_INCLUDE_DIRECTORIES "${SDL2_INCLUDE_DIRS}"
+        INTERFACE_LINK_LIBRARIES "${SDL2_LIBRARIES}"
+    )
+endif()
 
 install(TARGETS smsemu RUNTIME DESTINATION bin)
