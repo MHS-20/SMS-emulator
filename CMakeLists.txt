@@ -6,7 +6,6 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 find_package(SDL2 REQUIRED)
-find_package(OpenGL REQUIRED)
 
 # SDL2 provides SDL2::SDL2 target; find_package handles includes automatically
 
@@ -36,13 +35,11 @@ add_executable(smsemu
 
 target_include_directories(smsemu PRIVATE
     ${SDL2_INCLUDE_DIRS}
-    ${OPENGL_INCLUDE_DIR}
     src
 )
 
 target_link_libraries(smsemu PRIVATE
     SDL2::SDL2
-    OpenGL::GL
 )
 
 # Needed for SDL2 headers on some systems
