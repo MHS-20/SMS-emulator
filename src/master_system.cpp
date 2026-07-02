@@ -114,25 +114,29 @@ void MasterSystem::game_loop(int fps) {
 void MasterSystem::render() {
     if (TMS9918A::frame_toggle && !TMS9918A::screen_disabled) {
         TMS9918A& vdp = emulator_.graphics();
-        int w = SCREEN_SCALE * vdp.width();
-        int h = SCREEN_SCALE * vdp.height();
+        int raw_w = vdp.width();
+        int raw_h = vdp.height();
 
-        if (w != width_ || h != height_) {
-            width_ = w; height_ = h;
-            SDL_SetWindowSize(window_, width_, height_);
+        int scaled_w = raw_w * SCREEN_SCALE;
+        int scaled_h = raw_h * SCREEN_SCALE;
+
+        if (scaled_w != width_ || scaled_h != height_) {
+            width_ = scaled_w; height_ = scaled_h;
+            SDL_SetWindowSize(window_, scaled_w, scaled_h);
         }
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glLoadIdentity();
-        glRasterPos2i(-1, 1);
-        glPixelZoom(1, -1);
 
-        if (h == SCREEN_SCALE * TMS9918A::NUM_RES_VERTICAL)
-            glDrawPixels(width_, height_, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_standard);
-        else if (h == SCREEN_SCALE * TMS9918A::NUM_RES_VERT_MED)
-            glDrawPixels(width_, height_, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_med);
+        glRasterPos2i(0, scaled_h);
+        glPixelZoom(SCREEN_SCALE, -SCREEN_SCALE);
+
+        if (raw_h == TMS9918A::NUM_RES_VERTICAL)
+            glDrawPixels(raw_w, raw_h, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_standard);
+        else if (raw_h == TMS9918A::NUM_RES_VERT_MED)
+            glDrawPixels(raw_w, raw_h, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_med);
         else
-            glDrawPixels(width_, height_, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_high);
+            glDrawPixels(raw_w, raw_h, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_high);
 
         SDL_GL_SwapWindow(window_);
     }
