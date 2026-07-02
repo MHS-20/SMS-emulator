@@ -291,5 +291,7 @@ void Emulator::reset_button() {
 }
 
 void Emulator::dump_clock_info() {
+    graphics_.dump_clock_info();
+    sound_.dump_clock_info();
     clock_info_ = 0;
 }
