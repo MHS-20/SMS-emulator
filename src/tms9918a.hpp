@@ -35,6 +35,7 @@ public:
     bool get_refresh();
     void dump_clock_info();
     void set_gfx_opt(bool use) { use_gfx_opt_ = use; }
+    int reg1_bit6() const { return (vdp_regs_[1] >> 6) & 1; }
 
     Byte screen_standard[NUM_RES_VERTICAL][NUM_RES_HORIZONTAL][3];
     Byte screen_med[NUM_RES_VERT_MED][NUM_RES_HORIZONTAL][3];

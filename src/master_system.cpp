@@ -8,7 +8,8 @@ static const int SCREEN_SCALE = 2;
 
 MasterSystem::MasterSystem() = default;
 MasterSystem::~MasterSystem() {
-    if (gl_context_) SDL_GL_DeleteContext(gl_context_);
+    if (texture_) SDL_DestroyTexture(texture_);
+    if (renderer_) SDL_DestroyRenderer(renderer_);
     if (window_) SDL_DestroyWindow(window_);
 }
 
@@ -23,37 +24,30 @@ bool MasterSystem::create_window() {
 
     window_ = SDL_CreateWindow("Sega Master System",
                                SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
-                               width_, height_, SDL_WINDOW_OPENGL);
+                               width_, height_, SDL_WINDOW_SHOWN);
     if (!window_) {
         fprintf(stderr, "SDL_CreateWindow failed: %s\n", SDL_GetError());
         return false;
     }
 
-    gl_context_ = SDL_GL_CreateContext(window_);
-    if (!gl_context_) {
-        fprintf(stderr, "SDL_GL_CreateContext failed: %s\n", SDL_GetError());
+    renderer_ = SDL_CreateRenderer(window_, -1, SDL_RENDERER_ACCELERATED);
+    if (!renderer_) {
+        fprintf(stderr, "SDL_CreateRenderer failed: %s\n", SDL_GetError());
         SDL_DestroyWindow(window_);
         window_ = nullptr;
         return false;
     }
 
-    init_gl();
-    return true;
-}
+    texture_ = SDL_CreateTexture(renderer_,
+                                  SDL_PIXELFORMAT_RGB24,
+                                  SDL_TEXTUREACCESS_STREAMING,
+                                  WINDOW_WIDTH, WINDOW_HEIGHT);
+    if (!texture_) {
+        fprintf(stderr, "SDL_CreateTexture failed: %s\n", SDL_GetError());
+        return false;
+    }
 
-void MasterSystem::init_gl() {
-    glViewport(0, 0, width_, height_);
-    glMatrixMode(GL_MODELVIEW);
-    glLoadIdentity();
-    glOrtho(0, width_, height_, 0, -1.0, 1.0);
-    glClearColor(0, 0, 0, 1.0);
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    glShadeModel(GL_FLAT);
-    glEnable(GL_TEXTURE_2D);
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
-    glDisable(GL_DITHER);
-    glDisable(GL_BLEND);
+    return true;
 }
 
 void MasterSystem::start_rom(const char* path) {
@@ -112,34 +106,35 @@ void MasterSystem::game_loop(int fps) {
 }
 
 void MasterSystem::render() {
-    if (TMS9918A::frame_toggle && !TMS9918A::screen_disabled) {
-        TMS9918A& vdp = emulator_.graphics();
-        int raw_w = vdp.width();
-        int raw_h = vdp.height();
+    TMS9918A& vdp = emulator_.graphics();
+    int raw_w = vdp.width();
+    int raw_h = vdp.height();
 
-        int scaled_w = raw_w * SCREEN_SCALE;
-        int scaled_h = raw_h * SCREEN_SCALE;
+    int scaled_w = raw_w * SCREEN_SCALE;
+    int scaled_h = raw_h * SCREEN_SCALE;
 
-        if (scaled_w != width_ || scaled_h != height_) {
-            width_ = scaled_w; height_ = scaled_h;
-            SDL_SetWindowSize(window_, scaled_w, scaled_h);
-        }
-
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glLoadIdentity();
-
-        glRasterPos2i(0, scaled_h);
-        glPixelZoom(SCREEN_SCALE, -SCREEN_SCALE);
-
-        if (raw_h == TMS9918A::NUM_RES_VERTICAL)
-            glDrawPixels(raw_w, raw_h, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_standard);
-        else if (raw_h == TMS9918A::NUM_RES_VERT_MED)
-            glDrawPixels(raw_w, raw_h, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_med);
-        else
-            glDrawPixels(raw_w, raw_h, GL_RGB, GL_UNSIGNED_BYTE, vdp.screen_high);
-
-        SDL_GL_SwapWindow(window_);
+    if (scaled_w != width_ || scaled_h != height_) {
+        width_ = scaled_w; height_ = scaled_h;
+        SDL_SetWindowSize(window_, scaled_w, scaled_h);
     }
+
+    const Byte* screen = nullptr;
+    if (raw_h == TMS9918A::NUM_RES_VERTICAL)
+        screen = vdp.screen_standard[0][0];
+    else if (raw_h == TMS9918A::NUM_RES_VERT_MED)
+        screen = vdp.screen_med[0][0];
+    else
+        screen = vdp.screen_high[0][0];
+
+    int pitch = raw_w * 3;
+
+    SDL_Rect src = {0, 0, raw_w, raw_h};
+    SDL_Rect dst = {0, 0, scaled_w, scaled_h};
+
+    SDL_UpdateTexture(texture_, &src, screen, pitch);
+    SDL_RenderClear(renderer_);
+    SDL_RenderCopy(renderer_, texture_, &src, &dst);
+    SDL_RenderPresent(renderer_);
 }
 
 void MasterSystem::handle_input(const SDL_Event& event) {
