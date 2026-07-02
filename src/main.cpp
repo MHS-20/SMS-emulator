@@ -4,7 +4,6 @@
 #include <cstdlib>
 
 int main() {
-    Logger::instance(); // init
     Logger* log = Logger::create();
 
     GameSettings* gs = GameSettings::create();
