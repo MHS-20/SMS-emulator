@@ -538,49 +538,20 @@ inline void Z80::execute_ddfd(bool is_dd) {
     ctx_.PC++;
 
     Z80Register& ixiy = is_dd ? ctx_.IX : ctx_.IY;
-    auto& hi_ref = is_dd ? ctx_.IX : ctx_.IY;
-    (void)hi_ref;
 
     switch (opcode) {
+        case 0xE1: ixiy.reg = pop_stack(); ctx_.opcode_cycle = 14; break;
+        case 0xE5: push_stack(ixiy.reg); ctx_.opcode_cycle = 15; break;
+        case 0x21: cpu_load16(ixiy.reg); ctx_.opcode_cycle = 14; break;
+        case 0xCB: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; execute_ddfdcb(is_dd); } break;
+        case 0x2A: ctx_.opcode_cycle = 20; { Word n = read_word(); ctx_.PC += 2; ixiy.lo = ctx_.read_memory(n); ixiy.hi = ctx_.read_memory(static_cast<Word>(n + 1)); } break;
+        case 0x26: cpu_load8_imm(ixiy.hi); ctx_.opcode_cycle = 11; break;
+        case 0x2E: cpu_load8_imm(ixiy.lo); ctx_.opcode_cycle = 11; break;
+        case 0x22: ctx_.opcode_cycle = 20; { Word n = read_word(); ctx_.PC += 2; ctx_.write_memory(n, static_cast<Byte>(ixiy.reg & 0xFF)); ctx_.write_memory(static_cast<Word>(n + 1), static_cast<Byte>(ixiy.reg >> 8)); } break;
+
         case 0x09: cpu_add16(ixiy.reg, ctx_.BC.reg, 15, false); break;
         case 0x19: cpu_add16(ixiy.reg, ctx_.DE.reg, 15, false); break;
-        case 0x21: {
-            ctx_.opcode_cycle = 14; Word nn = read_word(); ctx_.PC += 2; ixiy.reg = nn;
-        } break;
-        case 0x22: {
-            ctx_.opcode_cycle = 20; Word nn = read_word(); ctx_.PC += 2;
-            ctx_.write_memory(nn, ixiy.lo); ctx_.write_memory(static_cast<Word>(nn + 1), ixiy.hi);
-        } break;
-        case 0x23: cpu_inc16(ixiy.reg, 10); break;
-        case 0x24: cpu_inc8(ixiy.hi, 8); break;
-        case 0x25: cpu_dec8(ixiy.hi, 8); break;
-        case 0x26: {
-            ctx_.opcode_cycle = 11; ixiy.hi = ctx_.read_memory(ctx_.PC); ctx_.PC++;
-        } break;
         case 0x29: cpu_add16(ixiy.reg, ixiy.reg, 15, false); break;
-        case 0x2A: {
-            ctx_.opcode_cycle = 20; Word nn = read_word(); ctx_.PC += 2;
-            ixiy.lo = ctx_.read_memory(nn); ixiy.hi = ctx_.read_memory(static_cast<Word>(nn + 1));
-        } break;
-        case 0x2B: cpu_dec16(ixiy.reg, 10); break;
-        case 0x2C: cpu_inc8(ixiy.lo, 8); break;
-        case 0x2D: cpu_dec8(ixiy.lo, 8); break;
-        case 0x2E: {
-            ctx_.opcode_cycle = 11; ixiy.lo = ctx_.read_memory(ctx_.PC); ctx_.PC++;
-        } break;
-        case 0x34: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_inc8_mem(static_cast<Word>(ixiy.reg + d), 23);
-        } break;
-        case 0x35: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_dec8_mem(static_cast<Word>(ixiy.reg + d), 23);
-        } break;
-        case 0x36: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            Byte n = ctx_.read_memory(ctx_.PC); ctx_.PC++;
-            ctx_.write_memory(static_cast<Word>(ixiy.reg + d), n);
-        } break;
         case 0x39: cpu_add16(ixiy.reg, ctx_.SP.reg, 15, false); break;
 
         case 0x46: cpu_load8_ixiy(ctx_.BC.hi, ixiy); break;
@@ -590,6 +561,7 @@ inline void Z80::execute_ddfd(bool is_dd) {
         case 0x66: cpu_load8_ixiy(ctx_.HL.hi, ixiy); break;
         case 0x6E: cpu_load8_ixiy(ctx_.HL.lo, ixiy); break;
         case 0x7E: cpu_load8_ixiy(ctx_.AF.hi, ixiy); break;
+
         case 0x70: cpu_load8_mem_ixiy(ctx_.BC.hi, ixiy); break;
         case 0x71: cpu_load8_mem_ixiy(ctx_.BC.lo, ixiy); break;
         case 0x72: cpu_load8_mem_ixiy(ctx_.DE.hi, ixiy); break;
@@ -598,56 +570,111 @@ inline void Z80::execute_ddfd(bool is_dd) {
         case 0x75: cpu_load8_mem_ixiy(ctx_.HL.lo, ixiy); break;
         case 0x77: cpu_load8_mem_ixiy(ctx_.AF.hi, ixiy); break;
 
-        case 0x86: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_add8(ctx_.AF.hi, ctx_.read_memory(static_cast<Word>(ixiy.reg + d)), 19, false, false);
-        } break;
-        case 0x8E: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_add8(ctx_.AF.hi, ctx_.read_memory(static_cast<Word>(ixiy.reg + d)), 19, false, true);
-        } break;
-        case 0x96: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_sub8(ctx_.AF.hi, ctx_.read_memory(static_cast<Word>(ixiy.reg + d)), 19, false, false);
-        } break;
-        case 0x9E: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_sub8(ctx_.AF.hi, ctx_.read_memory(static_cast<Word>(ixiy.reg + d)), 19, false, true);
-        } break;
-        case 0xA6: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_and8(ctx_.AF.hi, ctx_.read_memory(static_cast<Word>(ixiy.reg + d)), 19, false);
-        } break;
-        case 0xAE: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_xor8(ctx_.AF.hi, ctx_.read_memory(static_cast<Word>(ixiy.reg + d)), 19, false);
-        } break;
-        case 0xB6: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_or8(ctx_.AF.hi, ctx_.read_memory(static_cast<Word>(ixiy.reg + d)), 19, false);
-        } break;
-        case 0xBE: {
-            ctx_.opcode_cycle = 19; SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            cpu_cp8(ctx_.AF.hi, ctx_.read_memory(static_cast<Word>(ixiy.reg + d)), 19, false);
+        case 0x86: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; Word addr = get_ixiy_addr(ixiy.reg); cpu_add8(ctx_.AF.hi, ctx_.read_memory(addr), 19, false, false); } break;
+        case 0x8E: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; Word addr = get_ixiy_addr(ixiy.reg); cpu_add8(ctx_.AF.hi, ctx_.read_memory(addr), 19, false, true); } break;
+        case 0x34: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; cpu_inc8_mem(get_ixiy_addr(ixiy.reg), 23); } break;
+        case 0x35: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; cpu_dec8_mem(get_ixiy_addr(ixiy.reg), 23); } break;
+        case 0x96: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; Word addr = get_ixiy_addr(ixiy.reg); cpu_sub8(ctx_.AF.hi, ctx_.read_memory(addr), 19, false, false); } break;
+        case 0x9E: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; Word addr = get_ixiy_addr(ixiy.reg); cpu_sub8(ctx_.AF.hi, ctx_.read_memory(addr), 19, false, true); } break;
+        case 0xA6: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; Word addr = get_ixiy_addr(ixiy.reg); cpu_and8(ctx_.AF.hi, ctx_.read_memory(addr), 19, false); } break;
+        case 0xAE: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; Word addr = get_ixiy_addr(ixiy.reg); cpu_xor8(ctx_.AF.hi, ctx_.read_memory(addr), 19, false); } break;
+        case 0xB6: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; Word addr = get_ixiy_addr(ixiy.reg); cpu_or8(ctx_.AF.hi, ctx_.read_memory(addr), 19, false); } break;
+        case 0xBE: { SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++; Word addr = get_ixiy_addr(ixiy.reg); cpu_cp8(ctx_.AF.hi, ctx_.read_memory(addr), 19, false); } break;
+
+        case 0x23: cpu_inc16(ixiy.reg, 10); break;
+        case 0x2B: cpu_dec16(ixiy.reg, 10); break;
+        case 0x24: cpu_inc8(ixiy.hi, 10); break;
+        case 0x25: cpu_dec8(ixiy.hi, 10); break;
+        case 0x2C: cpu_inc8(ixiy.lo, 10); break;
+        case 0x2D: cpu_dec8(ixiy.lo, 10); break;
+
+        case 0x44: cpu_load8_reg(ctx_.BC.hi, ixiy.hi); ctx_.opcode_cycle = 8; break;
+        case 0x45: cpu_load8_reg(ctx_.BC.hi, ixiy.lo); ctx_.opcode_cycle = 8; break;
+        case 0x4C: cpu_load8_reg(ctx_.BC.lo, ixiy.hi); ctx_.opcode_cycle = 8; break;
+        case 0x4D: cpu_load8_reg(ctx_.BC.lo, ixiy.lo); ctx_.opcode_cycle = 8; break;
+        case 0x54: cpu_load8_reg(ctx_.DE.hi, ixiy.hi); ctx_.opcode_cycle = 8; break;
+        case 0x55: cpu_load8_reg(ctx_.DE.hi, ixiy.lo); ctx_.opcode_cycle = 8; break;
+        case 0x5C: cpu_load8_reg(ctx_.DE.lo, ixiy.hi); ctx_.opcode_cycle = 8; break;
+        case 0x5D: cpu_load8_reg(ctx_.DE.lo, ixiy.lo); ctx_.opcode_cycle = 8; break;
+        case 0x64: cpu_load8_reg(ixiy.hi, ixiy.hi); ctx_.opcode_cycle = 8; break;
+        case 0x65: cpu_load8_reg(ixiy.hi, ixiy.lo); ctx_.opcode_cycle = 8; break;
+        case 0x6C: cpu_load8_reg(ixiy.lo, ixiy.hi); ctx_.opcode_cycle = 8; break;
+        case 0x6D: cpu_load8_reg(ixiy.lo, ixiy.lo); ctx_.opcode_cycle = 8; break;
+        case 0x7C: cpu_load8_reg(ctx_.AF.hi, ixiy.hi); ctx_.opcode_cycle = 8; break;
+        case 0x7D: cpu_load8_reg(ctx_.AF.hi, ixiy.lo); ctx_.opcode_cycle = 8; break;
+
+        case 0x84: cpu_add8(ctx_.AF.hi, ixiy.hi, 8, false, false); break;
+        case 0x85: cpu_add8(ctx_.AF.hi, ixiy.lo, 8, false, false); break;
+        case 0x8C: cpu_add8(ctx_.AF.hi, ixiy.hi, 8, false, true); break;
+        case 0x8D: cpu_add8(ctx_.AF.hi, ixiy.lo, 8, false, true); break;
+        case 0x94: cpu_sub8(ctx_.AF.hi, ixiy.hi, 8, false, false); break;
+        case 0x95: cpu_sub8(ctx_.AF.hi, ixiy.lo, 8, false, false); break;
+        case 0x9C: cpu_sub8(ctx_.AF.hi, ixiy.hi, 8, false, true); break;
+        case 0x9D: cpu_sub8(ctx_.AF.hi, ixiy.lo, 8, false, true); break;
+        case 0xA4: cpu_and8(ctx_.AF.hi, ixiy.hi, 8, false); break;
+        case 0xA5: cpu_and8(ctx_.AF.hi, ixiy.lo, 8, false); break;
+        case 0xAC: cpu_xor8(ctx_.AF.hi, ixiy.hi, 8, false); break;
+        case 0xAD: cpu_xor8(ctx_.AF.hi, ixiy.lo, 8, false); break;
+        case 0xB4: cpu_or8(ctx_.AF.hi, ixiy.hi, 8, false); break;
+        case 0xB5: cpu_or8(ctx_.AF.hi, ixiy.lo, 8, false); break;
+        case 0xBC: cpu_cp8(ctx_.AF.hi, ixiy.hi, 8, false); break;
+        case 0xBD: cpu_cp8(ctx_.AF.hi, ixiy.lo, 8, false); break;
+
+        case 0x40: cpu_load8_reg(ctx_.BC.hi, ctx_.BC.hi); ctx_.opcode_cycle = 8; break;
+        case 0x41: cpu_load8_reg(ctx_.BC.hi, ctx_.BC.lo); ctx_.opcode_cycle = 8; break;
+        case 0x42: cpu_load8_reg(ctx_.BC.hi, ctx_.DE.hi); ctx_.opcode_cycle = 8; break;
+        case 0x43: cpu_load8_reg(ctx_.BC.hi, ctx_.DE.lo); ctx_.opcode_cycle = 8; break;
+        case 0x47: cpu_load8_reg(ctx_.BC.hi, ctx_.AF.hi); ctx_.opcode_cycle = 8; break;
+        case 0x48: cpu_load8_reg(ctx_.BC.lo, ctx_.BC.hi); ctx_.opcode_cycle = 8; break;
+        case 0x49: cpu_load8_reg(ctx_.BC.lo, ctx_.BC.lo); ctx_.opcode_cycle = 8; break;
+        case 0x4A: cpu_load8_reg(ctx_.BC.lo, ctx_.DE.hi); ctx_.opcode_cycle = 8; break;
+        case 0x4B: cpu_load8_reg(ctx_.BC.lo, ctx_.DE.lo); ctx_.opcode_cycle = 8; break;
+        case 0x4F: cpu_load8_reg(ctx_.BC.lo, ctx_.AF.hi); ctx_.opcode_cycle = 8; break;
+        case 0x50: cpu_load8_reg(ctx_.DE.hi, ctx_.BC.hi); ctx_.opcode_cycle = 8; break;
+        case 0x51: cpu_load8_reg(ctx_.DE.hi, ctx_.BC.lo); ctx_.opcode_cycle = 8; break;
+        case 0x52: cpu_load8_reg(ctx_.DE.hi, ctx_.DE.hi); ctx_.opcode_cycle = 8; break;
+        case 0x53: cpu_load8_reg(ctx_.DE.hi, ctx_.DE.lo); ctx_.opcode_cycle = 8; break;
+        case 0x57: cpu_load8_reg(ctx_.DE.hi, ctx_.AF.hi); ctx_.opcode_cycle = 8; break;
+        case 0x58: cpu_load8_reg(ctx_.DE.lo, ctx_.BC.hi); ctx_.opcode_cycle = 8; break;
+        case 0x59: cpu_load8_reg(ctx_.DE.lo, ctx_.BC.lo); ctx_.opcode_cycle = 8; break;
+        case 0x5A: cpu_load8_reg(ctx_.DE.lo, ctx_.DE.hi); ctx_.opcode_cycle = 8; break;
+        case 0x5B: cpu_load8_reg(ctx_.DE.lo, ctx_.DE.lo); ctx_.opcode_cycle = 8; break;
+        case 0x5F: cpu_load8_reg(ctx_.DE.lo, ctx_.AF.hi); ctx_.opcode_cycle = 8; break;
+        case 0x60: cpu_load8_reg(ixiy.hi, ctx_.BC.hi); ctx_.opcode_cycle = 8; break;
+        case 0x61: cpu_load8_reg(ixiy.hi, ctx_.BC.lo); ctx_.opcode_cycle = 8; break;
+        case 0x62: cpu_load8_reg(ixiy.hi, ctx_.DE.hi); ctx_.opcode_cycle = 8; break;
+        case 0x63: cpu_load8_reg(ixiy.hi, ctx_.DE.lo); ctx_.opcode_cycle = 8; break;
+        case 0x67: cpu_load8_reg(ixiy.hi, ctx_.AF.hi); ctx_.opcode_cycle = 8; break;
+        case 0x68: cpu_load8_reg(ixiy.lo, ctx_.BC.hi); ctx_.opcode_cycle = 8; break;
+        case 0x69: cpu_load8_reg(ixiy.lo, ctx_.BC.lo); ctx_.opcode_cycle = 8; break;
+        case 0x6A: cpu_load8_reg(ixiy.lo, ctx_.DE.hi); ctx_.opcode_cycle = 8; break;
+        case 0x6B: cpu_load8_reg(ixiy.lo, ctx_.DE.lo); ctx_.opcode_cycle = 8; break;
+        case 0x6F: cpu_load8_reg(ixiy.lo, ctx_.AF.hi); ctx_.opcode_cycle = 8; break;
+        case 0x78: cpu_load8_reg(ctx_.AF.hi, ctx_.BC.hi); ctx_.opcode_cycle = 8; break;
+        case 0x79: cpu_load8_reg(ctx_.AF.hi, ctx_.BC.lo); ctx_.opcode_cycle = 8; break;
+        case 0x7A: cpu_load8_reg(ctx_.AF.hi, ctx_.DE.hi); ctx_.opcode_cycle = 8; break;
+        case 0x7B: cpu_load8_reg(ctx_.AF.hi, ctx_.DE.lo); ctx_.opcode_cycle = 8; break;
+        case 0x7F: cpu_load8_reg(ctx_.AF.hi, ctx_.AF.hi); ctx_.opcode_cycle = 8; break;
+
+        case 0x36: {
+            ctx_.opcode_cycle = 19;
+            Word addr = get_ixiy_addr(ixiy.reg);
+            Byte n = ctx_.read_memory(ctx_.PC); ctx_.PC++;
+            ctx_.write_memory(addr, n);
         } break;
 
-        case 0xCB: {
-            SignedByte d = static_cast<SignedByte>(ctx_.read_memory(ctx_.PC)); ctx_.PC++;
-            execute_ddfdcb(is_dd);
-        } break;
-
-        case 0xE9: ctx_.opcode_cycle = 8; ctx_.PC = ixiy.reg; break;
-        case 0xF9: ctx_.SP.reg = ixiy.reg; ctx_.opcode_cycle = 10; break;
-        case 0xE5: push_stack(ixiy.reg); ctx_.opcode_cycle = 15; break;
-        case 0xE1: ixiy.reg = pop_stack(); ctx_.opcode_cycle = 14; break;
         case 0xE3: {
             Byte nhi = ctx_.read_memory(ctx_.SP.reg + 1);
             Byte nlo = ctx_.read_memory(ctx_.SP.reg);
-            ctx_.write_memory(static_cast<Word>(ctx_.SP.reg + 1), ixiy.hi);
-            ctx_.write_memory(ctx_.SP.reg, ixiy.lo);
+            Byte h = ixiy.hi, l = ixiy.lo;
             ixiy.hi = nhi; ixiy.lo = nlo;
+            ctx_.write_memory(static_cast<Word>(ctx_.SP.reg + 1), h);
+            ctx_.write_memory(ctx_.SP.reg, l);
             ctx_.opcode_cycle = 23;
         } break;
+
+        case 0xE9: ctx_.opcode_cycle = 8; ctx_.PC = ixiy.reg; break;
+        case 0xF9: ctx_.opcode_cycle = 10; ctx_.SP.reg = ixiy.reg; break;
 
         default: {
             char buf[255];

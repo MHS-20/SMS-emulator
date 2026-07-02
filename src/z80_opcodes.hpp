@@ -1295,9 +1295,11 @@ inline void Z80::cpu_ddfd_sll(Byte& reg, Word& ixiy, SignedByte& disp) {
     ctx_.write_memory(addr, val);
 }
 
-inline void Z80::cpu_ddfd_bit(Byte reg, int bit, Word& ixiy, SignedByte& disp) {
+inline void Z80::cpu_ddfd_bit(Byte& reg, int bit, Word& ixiy, SignedByte& disp) {
     Word addr = static_cast<Word>(ixiy + disp);
-    cpu_bit(ctx_.read_memory(addr), bit, 20);
+    Byte val = ctx_.read_memory(addr);
+    cpu_bit(val, bit, 20);
+    reg = val;
 }
 
 inline void Z80::cpu_ddfd_set(Byte& reg, int bit, Word& ixiy, SignedByte& disp) {

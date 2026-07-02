@@ -134,7 +134,7 @@ private:
     void cpu_ddfd_sll(Byte& reg, Word& ixiy, SignedByte& disp);
 
     void cpu_bit(Byte reg, int bit, int cycles);
-    void cpu_ddfd_bit(Byte reg, int bit, Word& ixiy, SignedByte& disp);
+    void cpu_ddfd_bit(Byte& reg, int bit, Word& ixiy, SignedByte& disp);
     void cpu_set(Byte& reg, int bit);
     void cpu_ddfd_set(Byte& reg, int bit, Word& ixiy, SignedByte& disp);
     void cpu_res(Byte& reg, int bit);
