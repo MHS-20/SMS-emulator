@@ -1108,16 +1108,17 @@ inline void Z80::cpu_load_nnn(Word reg) {
     ctx_.opcode_cycle = 16;
     Word nn = read_word();
     ctx_.PC += 2;
-    ctx_.write_memory(nn, reg.lo);
-    ctx_.write_memory(static_cast<Word>(nn + 1), reg.hi);
+    ctx_.write_memory(nn, static_cast<Byte>(reg & 0xFF));
+    ctx_.write_memory(static_cast<Word>(nn + 1), static_cast<Byte>(reg >> 8));
 }
 
 inline void Z80::cpu_load_reg_nnn(Word& reg) {
     ctx_.opcode_cycle = 16;
     Word nn = read_word();
     ctx_.PC += 2;
-    reg.lo = ctx_.read_memory(nn);
-    reg.hi = ctx_.read_memory(static_cast<Word>(nn + 1));
+    Byte lo = ctx_.read_memory(nn);
+    Byte hi = ctx_.read_memory(static_cast<Word>(nn + 1));
+    reg = static_cast<Word>((hi << 8) | lo);
 }
 
 inline void Z80::cpu_ld_a_i() {

@@ -1,5 +1,8 @@
 #include "z80.hpp"
 #include "z80_mnemonics.hpp"
+#include "z80_opcodes.hpp"
+#include "z80_jump_table.hpp"
+#include "z80_ddfd.hpp"
 #include "logger.hpp"
 #include <cstdio>
 #include <cstring>

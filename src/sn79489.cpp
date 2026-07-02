@@ -62,7 +62,7 @@ void SN79489::write_data(unsigned long /*cycles*/, Byte data) {
         Byte ch_data = data & 0xF;
 
         if (is_tone_latched_) {
-            if (latched_channel_ == TONE_NOISE) {
+            if (static_cast<int>(latched_channel_) == TONE_NOISE) {
                 tones_[TONE_NOISE] = ch_data;
                 lfsr_ = 0x8000;
             } else {
@@ -80,7 +80,7 @@ void SN79489::write_data(unsigned long /*cycles*/, Byte data) {
     } else {
         Word ch_data = data & 0x3F;
         if (is_tone_latched_) {
-            if (latched_channel_ == TONE_NOISE) {
+            if (static_cast<int>(latched_channel_) == TONE_NOISE) {
                 tones_[TONE_NOISE] = data & 0xF;
                 lfsr_ = 0x8000;
             } else {
