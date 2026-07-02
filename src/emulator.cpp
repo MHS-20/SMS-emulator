@@ -242,7 +242,7 @@ Byte Emulator::read_io(Byte address) {
         case 0xBD: return graphics_.get_status();
         case 0x7F: return graphics_.h_counter();
         case 0x7E: return graphics_.v_counter();
-        case 0xDC: case 0xC0: return keyboard_port1_;
+        case 0xDC: case 0xC0: case 0x66: return keyboard_port1_;
         case 0xDD: case 0xC1: return keyboard_port2_;
         default: return 0xFF;
     }
