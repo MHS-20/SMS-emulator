@@ -116,6 +116,11 @@ void MasterSystem::render() {
     if (scaled_w != width_ || scaled_h != height_) {
         width_ = scaled_w; height_ = scaled_h;
         SDL_SetWindowSize(window_, scaled_w, scaled_h);
+        if (texture_) SDL_DestroyTexture(texture_);
+        texture_ = SDL_CreateTexture(renderer_,
+                                      SDL_PIXELFORMAT_RGB24,
+                                      SDL_TEXTUREACCESS_STREAMING,
+                                      raw_w, raw_h);
     }
 
     const Byte* screen = nullptr;
@@ -141,8 +146,8 @@ void MasterSystem::handle_input(const SDL_Event& event) {
     if (event.type == SDL_KEYDOWN) {
         int key = -1, player = 1;
         switch (event.key.keysym.sym) {
-            case SDLK_a: key = 4; break;
-            case SDLK_s: key = 5; break;
+            case SDLK_a: key = 5; break;
+            case SDLK_s: key = 4; break;
             case SDLK_RIGHT: key = 3; break;
             case SDLK_LEFT: key = 2; break;
             case SDLK_UP: key = 0; break;
@@ -159,8 +164,8 @@ void MasterSystem::handle_input(const SDL_Event& event) {
     } else if (event.type == SDL_KEYUP) {
         int key = -1, player = 1;
         switch (event.key.keysym.sym) {
-            case SDLK_a: key = 4; break;
-            case SDLK_s: key = 5; break;
+            case SDLK_a: key = 5; break;
+            case SDLK_s: key = 4; break;
             case SDLK_RIGHT: key = 3; break;
             case SDLK_LEFT: key = 2; break;
             case SDLK_UP: key = 0; break;
