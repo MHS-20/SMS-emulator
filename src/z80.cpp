@@ -61,7 +61,6 @@ int Z80::execute_next_opcode() {
 
     ctx_.PC_start = ctx_.PC;
     ctx_.PC++;
-    increment_R();
 
     execute_opcode(opcode);
 

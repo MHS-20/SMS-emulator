@@ -676,10 +676,13 @@ inline void Z80::execute_ddfd(bool is_dd) {
         case 0xF9: ctx_.opcode_cycle = 10; ctx_.SP.reg = ixiy.reg; break;
 
         default: {
-            char buf[255];
-            snprintf(buf, sizeof(buf), "Unhandled %s opcode %02x", is_dd ? "DD" : "FD", opcode);
-            Logger::instance()->log(buf, true);
-            assert(false);
+            // Unhandled by DD/FD — execute as standard opcode.
+            // Undo the R increment from execute_ddfd's top since execute_opcode will do its own.
+            if ((ctx_.R & 0x7F) == 0)
+                ctx_.R = (ctx_.R & 0x80) | 0x7F;
+            else
+                ctx_.R--;
+            execute_opcode(opcode);
         } break;
     }
 }
