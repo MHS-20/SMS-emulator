@@ -23,7 +23,7 @@ inline void Z80::execute_ed() {
             ctx_.opcode_cycle = 20;
         } break;
         case 0x44: cpu_neg(); break;
-        case 0x45: ctx_.PC = pop_stack(); ctx_.IFF1 = ctx_.IFF2; ctx_.opcode_cycle = 14; break;
+        case 0x45: ctx_.PC = pop_stack(); ctx_.IFF1 = ctx_.IFF2; ctx_.NMI_servicing = false; ctx_.opcode_cycle = 14; break;
         case 0x46: ctx_.interrupt_mode = 0; ctx_.opcode_cycle = 8; break;
         case 0x47: ctx_.I = ctx_.AF.hi; ctx_.opcode_cycle = 9; break;
 
@@ -36,7 +36,7 @@ inline void Z80::execute_ed() {
             ctx_.BC.hi = ctx_.read_memory(static_cast<Word>(nn + 1));
             ctx_.opcode_cycle = 20;
         } break;
-        case 0x4D: ctx_.PC = pop_stack(); ctx_.IFF1 = ctx_.IFF2; ctx_.opcode_cycle = 14; break;
+        case 0x4D: ctx_.PC = pop_stack(); ctx_.IFF1 = ctx_.IFF2; ctx_.NMI_servicing = false; ctx_.opcode_cycle = 14; break;
         case 0x4E: ctx_.interrupt_mode = 0; ctx_.opcode_cycle = 8; break;
         case 0x4F: ctx_.R = ctx_.AF.hi; ctx_.opcode_cycle = 9; break;
 
@@ -49,7 +49,6 @@ inline void Z80::execute_ed() {
             ctx_.write_memory(static_cast<Word>(nn + 1), ctx_.DE.hi);
             ctx_.opcode_cycle = 20;
         } break;
-        case 0x55: ctx_.PC = pop_stack(); ctx_.IFF1 = ctx_.IFF2; ctx_.opcode_cycle = 14; break;
         case 0x56: ctx_.interrupt_mode = 1; ctx_.opcode_cycle = 8; break;
         case 0x57: ctx_.AF.hi = ctx_.I; ctx_.AF.lo = 0;
             cpu_ld_a_i(); break;
