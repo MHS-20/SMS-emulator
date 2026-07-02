@@ -83,9 +83,6 @@ void MasterSystem::game_loop(int fps) {
             unsigned int now = SDL_GetTicks();
             if ((fps_time + 1000) < now) {
                 fps_time = now;
-                char buf[255];
-                snprintf(buf, sizeof(buf), "FPS %d", frame_count);
-                SDL_SetWindowTitle(window_, buf);
                 frame_count = 0;
                 emulator_.dump_clock_info();
             }

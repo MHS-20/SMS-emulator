@@ -572,7 +572,7 @@ Byte TMS9918A::h_counter() const {
 void TMS9918A::dump_clock_info() {
     char buf[255];
     snprintf(buf, sizeof(buf), "Graphics Chip Clock Cycles Per Second: %lu  There has been %d frames", clock_info_, refresh_rate_per_sec_);
-    Logger::instance()->log(buf, true);
+    Logger::instance()->log(buf, false);
     clock_info_ = 0;
     refresh_rate_per_sec_ = 0;
 }

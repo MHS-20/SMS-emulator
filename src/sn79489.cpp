@@ -162,6 +162,6 @@ void SN79489::update(float cycles_mac) {
 void SN79489::dump_clock_info() {
     char buf[255];
     snprintf(buf, sizeof(buf), "Sound Chip Clock Cycles Per Second: %lu", clock_info_);
-    Logger::instance()->log(buf, true);
+    Logger::instance()->log(buf, false);
     clock_info_ = 0;
 }
